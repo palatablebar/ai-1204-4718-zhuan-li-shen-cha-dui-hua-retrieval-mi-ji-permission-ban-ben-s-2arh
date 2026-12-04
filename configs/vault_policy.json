@@ -1,9 +1,10 @@
 {
-  "policy_version": "2026.12.01",
+  "policy_version": "2026.12.04",
   "chunker": {
     "max_chunk_chars": 260,
     "overlap_sentences": 1,
-    "preserve_exact_codepoint_offsets": true
+    "preserve_exact_codepoint_offsets": true,
+    "claim_lineage_enabled": true
   },
   "rewriter": {
     "max_history_turns": 6,
@@ -17,13 +18,19 @@
     "lexical_weight": 0.55,
     "vector_weight": 0.45,
     "quantile_blend": 0.25,
-    "top_k": 5
+    "top_k": 5,
+    "lineage_bridge_enabled": true,
+    "lineage_bridge_weight": 0.35
   },
   "calibration": {
     "default_temperature": 2.15,
     "ece_bins": 10,
     "refusal_confidence_threshold": 0.52,
-    "min_term_coverage": 0.22
+    "min_term_coverage": 0.22,
+    "max_citations": 3,
+    "evidence_context_chunks": 6,
+    "include_lineage_ancestor_citations": true,
+    "max_lineage_companions": 4
   },
   "security": {
     "security_levels": {

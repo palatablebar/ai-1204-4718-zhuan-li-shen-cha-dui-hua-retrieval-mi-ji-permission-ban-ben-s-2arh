@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Mapping, Sequence
 
 from patent_rag_vault.citation_grounder.calibrator import (
@@ -35,12 +36,11 @@ class CitationGrounderService:
         """Fit temperature scaling on validation pairs and optionally update policy."""
         report = fit_temperature_scaling(pairs, num_bins=self.policy.ece_bins)
         if apply_fitted and report.status_code == "CALIBRATED":
-            self.policy = GroundingPolicy(
+            # Preserve every policy knob (notably a tightened max_citations and the TRAP-55
+            # lineage companion switches) when only the fitted temperature is refreshed.
+            self.policy = dataclasses.replace(
+                self.policy,
                 temperature=report.fitted_temperature,
-                ece_bins=self.policy.ece_bins,
-                refusal_confidence_threshold=self.policy.refusal_confidence_threshold,
-                min_term_coverage=self.policy.min_term_coverage,
-                max_citations=self.policy.max_citations,
             )
         return report
 

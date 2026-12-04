@@ -38,12 +38,18 @@ def load_policy_config(policy_path: str | Path | None = None) -> dict[str, Any]:
             "vector_weight": 0.45,
             "quantile_blend": 0.25,
             "top_k": 5,
+            "lineage_bridge_enabled": True,
+            "lineage_bridge_weight": 0.35,
         },
         "calibration": {
             "default_temperature": 2.15,
             "ece_bins": 10,
             "refusal_confidence_threshold": 0.52,
             "min_term_coverage": 0.22,
+            "max_citations": 3,
+            "evidence_context_chunks": 6,
+            "include_lineage_ancestor_citations": True,
+            "max_lineage_companions": 4,
         },
         "security": {
             "security_levels": {

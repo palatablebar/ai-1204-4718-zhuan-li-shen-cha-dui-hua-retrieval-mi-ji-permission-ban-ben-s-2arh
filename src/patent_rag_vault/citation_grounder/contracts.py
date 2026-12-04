@@ -23,6 +23,11 @@ class GroundingPolicy:
     refusal_confidence_threshold: float = 0.52
     min_term_coverage: float = 0.22
     max_citations: int = 3
+    # TRAP-55: evidence context window (replaces the hard hits[:3] truncation) and
+    # lineage-aware parent/root citation companions that survive tight citation quotas.
+    evidence_context_chunks: int = 6
+    include_lineage_ancestor_citations: bool = True
+    max_lineage_companions: int = 4
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,12 @@ class GroundedCitation:
     excerpt: str
     offset_verified: bool
     support_score: float
+    # TRAP-55: 主从权项溯源 metadata (PRIMARY = ranked hit; the rest are lineage anchors).
+    claim_number: int | None = None
+    parent_claim_numbers: tuple[int, ...] = field(default_factory=tuple)
+    root_claim_number: int | None = None
+    lineage_role: str = "PRIMARY"
+    companion_of_chunk_id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -74,6 +85,11 @@ class GroundedCitation:
             "excerpt": self.excerpt,
             "offset_verified": self.offset_verified,
             "support_score": round(self.support_score, 6),
+            "claim_number": self.claim_number,
+            "parent_claim_numbers": list(self.parent_claim_numbers),
+            "root_claim_number": self.root_claim_number,
+            "lineage_role": self.lineage_role,
+            "companion_of_chunk_id": self.companion_of_chunk_id,
         }
 
 
@@ -90,6 +106,8 @@ class GroundedAnswer:
     citations: tuple[GroundedCitation, ...] = field(default_factory=tuple)
     refusal_reason: str = ""
     all_offsets_verified: bool = True
+    # TRAP-55: deterministic parent->child provenance chains attached to primary citations.
+    lineage_links: tuple[dict[str, Any], ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -102,4 +120,5 @@ class GroundedAnswer:
             "all_offsets_verified": self.all_offsets_verified,
             "refusal_reason": self.refusal_reason,
             "citations": [cit.to_dict() for cit in self.citations],
+            "lineage_links": list(self.lineage_links),
         }

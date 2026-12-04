@@ -7,6 +7,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from patent_rag_vault.clause_chunker.contracts import ClaimLineageAnchor
+
 
 @dataclass(frozen=True)
 class HybridSearchConfig:
@@ -21,6 +23,11 @@ class HybridSearchConfig:
     top_k: int = 5
     lexical_scale_multiplier: float = 1.0
     vector_scale_multiplier: float = 1.0
+    # TRAP-55: lineage bridge lets dependent-claim ranking inherit the linked independent
+    # claim's core-feature signal at a discounted weight, WITHOUT merging parent text into
+    # the dependent chunk's own BM25/vector statistics (which would dilute its precision).
+    lineage_bridge_enabled: bool = True
+    lineage_bridge_weight: float = 0.35
 
     def digest(self) -> str:
         canonical = json.dumps(
@@ -32,6 +39,8 @@ class HybridSearchConfig:
                 "vector_weight": round(self.vector_weight, 6),
                 "quantile_blend": round(self.quantile_blend, 6),
                 "top_k": int(self.top_k),
+                "lineage_bridge_enabled": bool(self.lineage_bridge_enabled),
+                "lineage_bridge_weight": round(self.lineage_bridge_weight, 6),
             },
             sort_keys=True,
         )
@@ -71,6 +80,14 @@ class RetrievedChunkHit:
     quantile_score: float
     fused_score: float
     matched_terms: tuple[str, ...] = field(default_factory=tuple)
+    # TRAP-55: claim dependency lineage carried from M1 chunking into hits so the grounding
+    # layer can attach upstream parent independent claims without re-parsing or truncation.
+    claim_number: int | None = None
+    parent_claim_numbers: tuple[int, ...] = field(default_factory=tuple)
+    root_claim_number: int | None = None
+    claim_lineage_depth: int = 0
+    lineage_anchors: tuple[ClaimLineageAnchor, ...] = field(default_factory=tuple)
+    lineage_matched_terms: tuple[str, ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -91,6 +108,12 @@ class RetrievedChunkHit:
             "quantile_score": round(self.quantile_score, 6),
             "fused_score": round(self.fused_score, 6),
             "matched_terms": list(self.matched_terms),
+            "claim_number": self.claim_number,
+            "parent_claim_numbers": list(self.parent_claim_numbers),
+            "root_claim_number": self.root_claim_number,
+            "claim_lineage_depth": self.claim_lineage_depth,
+            "lineage_anchors": [anchor.to_dict() for anchor in self.lineage_anchors],
+            "lineage_matched_terms": list(self.lineage_matched_terms),
         }
 
     @classmethod
@@ -113,6 +136,24 @@ class RetrievedChunkHit:
             quantile_score=float(data["quantile_score"]),
             fused_score=float(data["fused_score"]),
             matched_terms=tuple(str(t) for t in data.get("matched_terms", [])),
+            claim_number=(
+                int(data["claim_number"]) if data.get("claim_number") is not None else None
+            ),
+            parent_claim_numbers=tuple(int(t) for t in data.get("parent_claim_numbers", [])),
+            root_claim_number=(
+                int(data["root_claim_number"])
+                if data.get("root_claim_number") is not None
+                else None
+            ),
+            claim_lineage_depth=int(data.get("claim_lineage_depth", 0) or 0),
+            lineage_anchors=tuple(
+                ClaimLineageAnchor.from_dict(item)
+                for item in data.get("lineage_anchors", [])
+                if isinstance(item, dict)
+            ),
+            lineage_matched_terms=tuple(
+                str(t) for t in data.get("lineage_matched_terms", [])
+            ),
         )
 
 

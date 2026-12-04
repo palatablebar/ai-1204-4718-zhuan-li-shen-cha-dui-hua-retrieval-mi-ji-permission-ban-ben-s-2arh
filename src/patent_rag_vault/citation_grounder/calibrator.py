@@ -157,13 +157,29 @@ def _extract_salient_units(text: str) -> set[str]:
 def compute_evidence_support_logit(
     query_text: str,
     hits: Sequence[RetrievedChunkHit],
+    context_limit: int = 0,
 ) -> tuple[float, float]:
-    """Compute raw support logit and query salient term coverage from top evidence hits."""
+    """Compute raw support logit and query salient term coverage from top evidence hits.
+
+    TRAP-55: the evidence context no longer hard-truncates at the first three chunks.  The
+    context window is configurable (``context_limit``; 0 = all returned hits), and for
+    dependent-claim hits the exact-offset ancestor (parent/root independent claim) anchor
+    texts are merged into the evidence units so term-hit verification connects to the core
+    features of the depended-upon independent claim.  The child chunks themselves are never
+    mutated or text-merged.
+    """
     query_units = _extract_salient_units(query_text)
     if not hits or not query_units:
         return -4.0, 0.0
 
-    combined_evidence = " ".join(hit.verbatim_text for hit in hits[:3])
+    limit = int(context_limit)
+    context_hits = tuple(hits[:limit]) if limit > 0 else tuple(hits)
+
+    evidence_parts: list[str] = [hit.verbatim_text for hit in context_hits]
+    for hit in context_hits:
+        for anchor in getattr(hit, "lineage_anchors", ()) or ():
+            evidence_parts.append(anchor.excerpt)
+    combined_evidence = " ".join(evidence_parts)
     evidence_units = _extract_salient_units(combined_evidence)
     overlap = query_units & evidence_units
     coverage = len(overlap) / len(query_units) if query_units else 0.0
@@ -216,7 +232,11 @@ def synthesize_grounded_answer(
             all_offsets_verified=True,
         )
 
-    raw_logit, coverage = compute_evidence_support_logit(query_text, hits)
+    raw_logit, coverage = compute_evidence_support_logit(
+        query_text,
+        hits,
+        context_limit=int(getattr(policy, "evidence_context_chunks", 6) or 0),
+    )
     raw_conf = stable_sigmoid(raw_logit)
     cal_conf = stable_sigmoid(raw_logit / temperature)
 
@@ -237,22 +257,40 @@ def synthesize_grounded_answer(
             all_offsets_verified=True,
         )
 
-    verified_citations: list[GroundedCitation] = []
-    answer_lines: list[str] = []
+    max_citations = max(1, int(policy.max_citations))
+    companion_cap = max(0, int(getattr(policy, "max_lineage_companions", 4) or 0))
+    include_lineage = bool(getattr(policy, "include_lineage_ancestor_citations", True))
 
-    for hit in hits[: max(1, int(policy.max_citations))]:
+    citations: list[GroundedCitation] = []
+    answer_lines: list[str] = []
+    seen_citation_keys: set[tuple[str, str, int, int]] = set()
+    lineage_links: list[dict[str, object]] = []
+    primary_verified = 0
+
+    def _append_citation(cit: GroundedCitation) -> bool:
+        key = (cit.edition_id, cit.chunk_id, cit.char_start, cit.char_end)
+        if key in seen_citation_keys:
+            return False
+        seen_citation_keys.add(key)
+        citations.append(cit)
+        answer_lines.append(f"{cit.citation_tag} {cit.excerpt}")
+        return True
+
+    # Phase 1: quota-bounded ranked primary citations (the tightened citation quota applies
+    # here, exactly as before).
+    for hit in hits[:max_citations]:
         raw_source = edition_raw_texts.get(hit.edition_id)
         if raw_source is None:
             continue
         if hit.char_start < 0 or hit.char_end > len(raw_source) or hit.char_start >= hit.char_end:
             continue
         exact_slice = raw_source[hit.char_start : hit.char_end]
-        is_exact = exact_slice == hit.verbatim_text
-        if not is_exact:
+        if exact_slice != hit.verbatim_text:
             continue
 
+        primary_verified += 1
         tag = f"[{hit.doc_id}@{hit.edition_id}:{hit.char_start}-{hit.char_end}]"
-        cit = GroundedCitation(
+        primary_cit = GroundedCitation(
             citation_tag=tag,
             doc_id=hit.doc_id,
             edition_id=hit.edition_id,
@@ -262,11 +300,82 @@ def synthesize_grounded_answer(
             excerpt=exact_slice,
             offset_verified=True,
             support_score=hit.fused_score,
+            claim_number=hit.claim_number,
+            parent_claim_numbers=tuple(hit.parent_claim_numbers),
+            root_claim_number=hit.root_claim_number,
+            lineage_role="PRIMARY",
+            companion_of_chunk_id="",
         )
-        verified_citations.append(cit)
-        answer_lines.append(f"{tag} {exact_slice}")
+        _append_citation(primary_cit)
 
-    if not verified_citations:
+        # Phase 2 (TRAP-55): lineage companions are MANDATORY provenance anchors attached to
+        # a dependent primary hit.  They are resolved from the claim graph carried on the
+        # hit (so context truncation of hits[:3] / a tightened max_citations cannot drop the
+        # upstream parent independent claim), and every companion is re-verified against the
+        # authoritative raw text with the same exact [start, end) offset contract.
+        chain_records: list[dict[str, object]] = []
+        if include_lineage and hit.claim_number is not None and hit.lineage_anchors:
+            for anchor in tuple(hit.lineage_anchors)[:companion_cap]:
+                if raw_source is None:
+                    continue
+                if (
+                    anchor.char_start < 0
+                    or anchor.char_end > len(raw_source)
+                    or anchor.char_start >= anchor.char_end
+                ):
+                    continue
+                anchor_slice = raw_source[anchor.char_start : anchor.char_end]
+                if anchor_slice != anchor.excerpt:
+                    continue
+                anchor_tag = (
+                    f"[{hit.doc_id}@{hit.edition_id}:{anchor.char_start}-{anchor.char_end}]"
+                )
+                companion_cit = GroundedCitation(
+                    citation_tag=anchor_tag,
+                    doc_id=hit.doc_id,
+                    edition_id=hit.edition_id,
+                    chunk_id=anchor.chunk_id,
+                    char_start=anchor.char_start,
+                    char_end=anchor.char_end,
+                    excerpt=anchor_slice,
+                    offset_verified=True,
+                    support_score=hit.fused_score,
+                    claim_number=anchor.claim_number,
+                    parent_claim_numbers=(),
+                    root_claim_number=hit.root_claim_number,
+                    lineage_role=anchor.relation,
+                    companion_of_chunk_id=hit.chunk_id,
+                )
+                # Emit the companion citation only if the anchor was not already selected as
+                # a quota-bounded primary (dedup keeps the citation list stable).  The lineage
+                # trace itself is always recorded so 主从溯源 is complete in the receipt.
+                emitted_as_companion = _append_citation(companion_cit)
+                chain_records.append(
+                    {
+                        "claim_number": anchor.claim_number,
+                        "chunk_id": anchor.chunk_id,
+                        "char_start": anchor.char_start,
+                        "char_end": anchor.char_end,
+                        "lineage_role": anchor.relation,
+                        "citation_tag": anchor_tag,
+                        "offset_verified": True,
+                        "citation_emitted": emitted_as_companion,
+                    }
+                )
+
+        if chain_records:
+            lineage_links.append(
+                {
+                    "doc_id": hit.doc_id,
+                    "edition_id": hit.edition_id,
+                    "primary_chunk_id": hit.chunk_id,
+                    "primary_claim_number": hit.claim_number,
+                    "root_claim_number": hit.root_claim_number,
+                    "ancestors": tuple(chain_records),
+                }
+            )
+
+    if primary_verified == 0:
         refusal_reason = "候选证据片段未能通过原文字符级 Offset 对齐核验，拒绝输出未对齐答复。"
         return GroundedAnswer(
             answer_status="REFUSED_OFFSET_MISMATCH",
@@ -278,12 +387,25 @@ def synthesize_grounded_answer(
             citations=(),
             refusal_reason=refusal_reason,
             all_offsets_verified=False,
+            lineage_links=(),
+        )
+
+    lineage_note = ""
+    if lineage_links:
+        chain_labels: list[str] = []
+        for link in lineage_links:
+            chain_numbers = [link.get("primary_claim_number")]
+            chain_numbers.extend(item["claim_number"] for item in link["ancestors"])  # type: ignore[index]
+            chain_labels.append("→".join(f"权利要求{num}" for num in chain_numbers if num is not None))
+        lineage_note = (
+            "\n主从权项溯源链（从属权项 → 直接父权 → 独立主权项，各锚点字符级 Offset 均核验通过）："
+            + "；".join(chain_labels)
         )
 
     header = (
         f"依据授权且当前有效的专利修订条款（校准置信度 {cal_conf:.3f}，技术特征覆盖 {coverage:.2%}）："
     )
-    answer_text = header + "\n" + "\n".join(answer_lines)
+    answer_text = header + "\n" + "\n".join(answer_lines) + lineage_note
     return GroundedAnswer(
         answer_status="GROUNDED_ANSWER",
         answer_text=answer_text,
@@ -291,7 +413,8 @@ def synthesize_grounded_answer(
         calibrated_confidence=cal_conf,
         temperature_used=temperature,
         term_coverage=coverage,
-        citations=tuple(verified_citations),
+        citations=tuple(citations),
         refusal_reason="",
-        all_offsets_verified=all(c.offset_verified for c in verified_citations),
+        all_offsets_verified=all(c.offset_verified for c in citations),
+        lineage_links=tuple(lineage_links),
     )

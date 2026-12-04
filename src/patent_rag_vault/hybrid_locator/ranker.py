@@ -155,11 +155,28 @@ def score_and_fuse_chunks(
     query_tf = Counter(query_tokens)
     query_vec = build_sparse_feature_vector(query_tokens, idf_map, ipc_prefixes=ipc_hints)
 
+    # TRAP-55: precompute each chunk's own sparse vector and index claim chunks by
+    # (edition_id, claim_number) so dependent chunks can borrow the linked parent claim's
+    # core-feature signal through a separately discounted bridge (never a text merge).
+    doc_vectors_list = [
+        build_sparse_feature_vector(
+            doc_toks, idf_map, ipc_prefixes=(chunk.ipc_class[:4],)
+        )
+        for chunk, doc_toks in zip(ordered_chunks, doc_tokens_list)
+    ]
+    claim_chunk_index: dict[tuple[str, int], list[int]] = {}
+    for idx, chunk in enumerate(ordered_chunks):
+        if chunk.section_kind == "CLAIM" and chunk.claim_number is not None:
+            claim_chunk_index.setdefault((chunk.edition_id, int(chunk.claim_number)), []).append(idx)
+
+    bridge_weight = max(0.0, min(2.0, float(config.lineage_bridge_weight)))
+    bridge_enabled = bool(config.lineage_bridge_enabled) and bridge_weight > 0.0
+
     raw_records: list[dict[str, object]] = []
     lex_scale = max(1e-9, float(config.lexical_scale_multiplier))
     vec_scale = max(1e-9, float(config.vector_scale_multiplier))
 
-    for chunk, doc_toks in zip(ordered_chunks, doc_tokens_list):
+    for idx, (chunk, doc_toks) in enumerate(zip(ordered_chunks, doc_tokens_list)):
         tf_doc = Counter(doc_toks)
         dl = len(doc_toks)
         bm25 = 0.0
@@ -173,18 +190,64 @@ def score_and_fuse_chunks(
             denom = freq + config.bm25_k1 * (1.0 - config.bm25_b + config.bm25_b * (dl / avg_dl))
             bm25 += idf * (freq * (config.bm25_k1 + 1.0)) / max(denom, 1e-12)
 
-        doc_vec = build_sparse_feature_vector(doc_toks, idf_map, ipc_prefixes=(chunk.ipc_class[:4],))
-        cos_sim = sparse_cosine(query_vec, doc_vec)
+        cos_sim = sparse_cosine(query_vec, doc_vectors_list[idx])
 
-        if bm25 <= 0.0 and not matched:
+        # Lineage bridge: score the linked ancestor (parent/root) claim chunks with the same
+        # BM25/cosine machinery on THEIR OWN text statistics, then discount the contribution.
+        # This raises dependent-claim recall for parent-core query terms while keeping the
+        # dependent chunk's own TF/IDF/length normalization dominant (no dilution from merging).
+        bridge_bm25 = 0.0
+        bridge_cos = 0.0
+        bridge_matched_set: set[str] = set()
+        ancestor_indices: list[int] = []
+        if bridge_enabled and chunk.lineage_anchors:
+            seen_anc: set[int] = set()
+            for anchor in chunk.lineage_anchors:
+                for anc_idx in claim_chunk_index.get(
+                    (chunk.edition_id, int(anchor.claim_number)), []
+                ):
+                    if anc_idx not in seen_anc:
+                        seen_anc.add(anc_idx)
+                        ancestor_indices.append(anc_idx)
+            for anc_idx in ancestor_indices:
+                anc_toks = doc_tokens_list[anc_idx]
+                anc_tf = Counter(anc_toks)
+                anc_dl = len(anc_toks)
+                for q_tok in sorted(query_tf):
+                    freq = anc_tf.get(q_tok, 0)
+                    if freq <= 0:
+                        continue
+                    bridge_matched_set.add(q_tok)
+                    idf = idf_map.get(q_tok, 0.0)
+                    denom = freq + config.bm25_k1 * (
+                        1.0 - config.bm25_b + config.bm25_b * (anc_dl / avg_dl)
+                    )
+                    bridge_bm25 += idf * (freq * (config.bm25_k1 + 1.0)) / max(denom, 1e-12)
+                bridge_cos = max(
+                    bridge_cos, sparse_cosine(query_vec, doc_vectors_list[anc_idx])
+                )
+
+        own_match = bool(matched)
+        bridge_match = bridge_bm25 > 0.0 or bool(bridge_matched_set)
+        if not own_match and not (bridge_enabled and bridge_match):
             continue
+
+        # Ranking signals blend the chunk's own path score with the discounted lineage bridge.
+        # The stored bm25_score/vector_score remain the chunk's OWN scaled scores for
+        # explainability and cache/audit compatibility; fusion itself stays rank-only
+        # (TRAP-50), so positive rescaling of either path never changes the fused ordering.
+        lex_rank_value = (bm25 + bridge_weight * bridge_bm25) * lex_scale
+        vec_rank_value = (cos_sim + bridge_weight * bridge_cos) * vec_scale
 
         raw_records.append(
             {
                 "chunk": chunk,
                 "bm25": bm25 * lex_scale,
                 "vector": cos_sim * vec_scale,
+                "lex_rank_value": lex_rank_value,
+                "vec_rank_value": vec_rank_value,
                 "matched": tuple(matched),
+                "lineage_matched": tuple(sorted(bridge_matched_set)),
             }
         )
 
@@ -195,11 +258,11 @@ def score_and_fuse_chunks(
     # Deterministic per-path rankings (invariant to positive linear scale multipliers)
     lex_order = sorted(
         range(n_matched),
-        key=lambda i: (-float(raw_records[i]["bm25"]), raw_records[i]["chunk"].chunk_id),  # type: ignore[union-attr]
+        key=lambda i: (-float(raw_records[i]["lex_rank_value"]), raw_records[i]["chunk"].chunk_id),  # type: ignore[union-attr]
     )
     vec_order = sorted(
         range(n_matched),
-        key=lambda i: (-float(raw_records[i]["vector"]), raw_records[i]["chunk"].chunk_id),  # type: ignore[union-attr]
+        key=lambda i: (-float(raw_records[i]["vec_rank_value"]), raw_records[i]["chunk"].chunk_id),  # type: ignore[union-attr]
     )
 
     lex_rank = {idx: rank for rank, idx in enumerate(lex_order, start=1)}
@@ -253,6 +316,12 @@ def score_and_fuse_chunks(
                 quantile_score=quantile_val,
                 fused_score=fused,
                 matched_terms=tuple(rec["matched"]),  # type: ignore[arg-type]
+                claim_number=chunk.claim_number,
+                parent_claim_numbers=tuple(chunk.parent_claim_numbers),
+                root_claim_number=chunk.root_claim_number,
+                claim_lineage_depth=int(chunk.claim_lineage_depth),
+                lineage_anchors=tuple(chunk.lineage_anchors),
+                lineage_matched_terms=tuple(rec["lineage_matched"]),  # type: ignore[arg-type]
             )
         )
 

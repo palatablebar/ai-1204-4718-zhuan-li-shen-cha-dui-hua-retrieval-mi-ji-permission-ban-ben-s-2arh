@@ -57,6 +57,8 @@ class TribunalReceipt:
     hits: tuple[dict[str, Any], ...] = field(default_factory=tuple)
     denied_docs: tuple[dict[str, Any], ...] = field(default_factory=tuple)
     blocked_editions: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    # TRAP-55: 主从权项溯源链（dependent primary -> direct parent -> root independent claim）.
+    lineage_links: tuple[dict[str, Any], ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -84,6 +86,7 @@ class TribunalReceipt:
             "hits": list(self.hits),
             "denied_docs": list(self.denied_docs),
             "blocked_editions": list(self.blocked_editions),
+            "lineage_links": list(self.lineage_links),
         }
 
 

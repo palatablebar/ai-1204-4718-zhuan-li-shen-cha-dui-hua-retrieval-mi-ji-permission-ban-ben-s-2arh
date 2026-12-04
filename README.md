@@ -39,6 +39,29 @@ PYTHONPATH=src python3 -m patent_rag_vault.server --host 127.0.0.1 --port 8000
 - `revoke-acl --examiner-id <ID> --expected-lock-version <V>`：乐观锁撤回审查员权限并递增 `acl_epoch`。
 - `audit`：输出台账合规统计与版本/权限墓碑记录。
 
+## 主从权项溯源验收（TRAP-55）
+
+从属权项（如“根据权利要求2所述……”）不再与独立主权项孤立打分：分块阶段解析主从引用链并挂载父权精确 Offset 锚点，检索阶段以折扣的父权核心特征桥接召回（不把父权全文并入从属块，避免稀释从属特征精度），引证阶段在配额收紧时仍强制补全“从属权项 → 直接父权 → 独立主权项”的溯源链并逐条核验原文偏移。
+
+```bash
+# 主从链验收语料（3→2→1 链、多父/范围引用）+ 收紧引证配额 max_citations=1
+PYTHONPATH=src python3 -m patent_rag_vault.cli ask \
+  --examiner EXM-CLAIM-LIN-01 \
+  --query "权利要求3所述复合正极极片的单晶LiNi₀.₈Co₀.₁Mn₀.₁O₂颗粒D₅₀粒径与循环１０００次容量保持率是多少？" \
+  --db /tmp/lineage_accept.sqlite3 \
+  --corpus sample_data/patent_claim_lineage_pack.json \
+  --policy configs/vault_policy_lineage_tight.json
+
+# HTTP 问答入口同样支持 --corpus/--policy（或 VAULT_CORPUS_PATH / VAULT_POLICY_PATH）
+PYTHONPATH=src python3 -m patent_rag_vault.server --host 127.0.0.1 --port 8000 \
+  --corpus sample_data/patent_claim_lineage_pack.json \
+  --policy configs/vault_policy_lineage_tight.json
+curl -s -X POST http://127.0.0.1:8000/api/ask -H 'Content-Type: application/json' \
+  -d '{"examiner_id":"EXM-CLAIM-LIN-01","current_query":"权利要求3……容量保持率是多少？","use_cache":false}'
+```
+
+答复回执的 `citations` 中 `lineage_role` 依次为 `PRIMARY` / `DIRECT_PARENT` / `ROOT_INDEPENDENT`，顶层 `lineage_links` 给出完整主从链，且所有 Citation 均满足 `edition_raw_text[char_start:char_end] == excerpt`。回归测试见 `tests/test_claim_lineage.py`。
+
 ## 容器部署
 
 ```bash

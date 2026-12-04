@@ -54,6 +54,17 @@ def extract_comparable_signature(receipt: TribunalReceipt) -> dict[str, Any]:
             (c["citation_tag"], c["char_start"], c["char_end"], c["offset_verified"])
             for c in receipt.citations
         ],
+        "lineage_links": [
+            (
+                link.get("primary_chunk_id"),
+                link.get("primary_claim_number"),
+                tuple(
+                    (item.get("claim_number"), item.get("chunk_id"), item.get("lineage_role"))
+                    for item in link.get("ancestors", ())
+                ),
+            )
+            for link in receipt.lineage_links
+        ],
     }
 
 

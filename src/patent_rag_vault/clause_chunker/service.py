@@ -6,13 +6,16 @@ from typing import Iterable
 
 from patent_rag_vault.clause_chunker.contracts import (
     ChunkingReport,
+    ClaimLineageMap,
     ClauseChunk,
     ClauseDocumentInput,
     OffsetVerificationResult,
 )
+from patent_rag_vault.clause_chunker.claim_lineage import build_claim_lineage_map
 from patent_rag_vault.clause_chunker.parser import (
     chunk_patent_document,
     fold_for_indexing,
+    locate_structural_sections,
     verify_chunk_offsets,
 )
 
@@ -62,3 +65,9 @@ class ClauseChunkerService:
     def normalize_query_text(self, text: str) -> str:
         """Apply the same non-destructive index folding to query strings."""
         return fold_for_indexing(text)
+
+    def parse_claim_lineage(self, doc: ClauseDocumentInput) -> ClaimLineageMap:
+        """Parse the 主从权项 dependency graph and root independent claim for one edition."""
+        doc.validate()
+        sections = locate_structural_sections(doc.raw_text)
+        return build_claim_lineage_map(doc.edition_id, doc.raw_text, sections)

@@ -11,6 +11,11 @@ from patent_rag_vault.clause_chunker.contracts import (
     OffsetVerificationResult,
     SentenceSpan,
 )
+from patent_rag_vault.clause_chunker.claim_lineage import (
+    build_claim_lineage_map,
+    claim_number_from_label,
+    enrich_chunks_with_lineage,
+)
 
 SECTION_HEADER_RE = re.compile(
     r"(?m)^(?:【(?P<bracket>[^】]{1,24})】|(?P<cn_claim>权利要求\s*\d+\s*[：:])|"
@@ -198,6 +203,10 @@ def chunk_patent_document(
         if not sentences:
             continue
 
+        section_claim_number = (
+            claim_number_from_label(sec_label) if sec_kind == "CLAIM" else None
+        )
+
         idx = 0
         while idx < len(sentences):
             window: list[SentenceSpan] = [sentences[idx]]
@@ -230,6 +239,7 @@ def chunk_patent_document(
                     security_level=doc.security_level,
                     department_code=doc.department_code,
                     sentence_spans=tuple(window),
+                    claim_number=section_claim_number,
                 )
             )
             chunk_counter += 1
@@ -239,7 +249,10 @@ def chunk_patent_document(
             next_idx = max(idx + 1, cursor - overlap)
             idx = next_idx
 
-    return tuple(chunks)
+    # TRAP-55: resolve 主从权项 dependency graph and attach exact-offset ancestor anchors.
+    # Child chunk text stays pristine; parent features are linked, not merged into the block.
+    lineage_map = build_claim_lineage_map(doc.edition_id, raw_text, sections)
+    return enrich_chunks_with_lineage(chunks, lineage_map)
 
 
 def verify_chunk_offsets(

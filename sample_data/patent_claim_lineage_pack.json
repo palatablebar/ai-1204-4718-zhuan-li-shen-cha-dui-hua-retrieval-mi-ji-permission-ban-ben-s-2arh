@@ -1,0 +1,34 @@
+{
+  "dataset_version": "2026-12-claim-lineage",
+  "description": "TRAP-55 acceptance pack: dependent claims chain to upstream independent claims (3->2->1), multi-parent and range references, long parent claim spanning chunks.",
+  "examiner_grants": [
+    {
+      "grant_id": "ACL-LINEAGE-01",
+      "examiner_id": "EXM-CLAIM-LIN-01",
+      "department_code": "DEPT-CHEM-MAT",
+      "max_security_level": 0,
+      "ipc_scopes": ["H01M", "C08G"],
+      "active": true
+    }
+  ],
+  "patent_documents": [
+    {
+      "doc_id": "PAT-CN202510777",
+      "application_no": "CN202510777123.6",
+      "title": "硫化物固态电池复合正极极片的LiNbO₃缓冲层与梯度孔隙结构",
+      "ipc_class": "H01M4/625",
+      "department_code": "DEPT-CHEM-MAT",
+      "security_level": 0,
+      "editions": [
+        {
+          "edition_id": "PAT-CN202510777-REV1",
+          "edition_label": "EXAMINATION_REVISED_B1",
+          "effective_from": "2025-01-01T00:00:00Z",
+          "effective_until": null,
+          "status": "ACTIVE",
+          "body_text": "【权利要求1】一种硫化物固态电池复合正极极片，包括集流体以及形成于集流体表面的复合正极层，其特征在于：所述复合正极层包含高镍三元活性物质LiNi₀.₈Co₀.₁Mn₀.₁O₂、硫化物固态电解质Li₆PS₅Cl与导电剂，其中硫化物固态电解质在复合正极层中的质量占比为２２～３０％，复合正极层孔隙率为１２～１８％；所述复合正极层表面设有厚度为５～１２ｎｍ的LiNbO₃离子传导缓冲层，该缓冲层在４.３Ｖ充电截止电压下与硫化物电解质稳定接触并抑制界面副反应。\n【权利要求2】根据权利要求1所述的复合正极极片，其特征在于，所述LiNbO₃离子传导缓冲层经由原子层沉积工艺在１８０℃下沉积２００个循环形成，缓冲层中Nb元素与O元素的原子比为１：３，且缓冲层致密度不低于９９.２％。\n【权利要求3】根据权利要求2所述的复合正极极片，其特征在于，所述高镍三元活性物质为单晶LiNi₀.₈Co₀.₁Mn₀.₁O₂颗粒，其D₅₀粒径为３.５～５.５μｍ，比表面积为０.３～０.８ｍ²／ｇ，所述复合正极极片在２５℃、４.３Ｖ条件下循环１０００次后容量保持率不低于９３.０％。\n【权利要求4】根据权利要求1或2所述的复合正极极片，其特征在于，所述导电剂为碳纳米管与乙炔黑的复配体系，碳纳米管长径比不低于８００，碳纳米管与乙炔黑质量比为１：２。\n【具体实施例1】按权利要求1至4任一所述方案制备复合正极极片：将单晶高镍三元粉末与Li₆PS₅Cl电解质、碳纳米管和乙炔黑按质量比７０：２６：２：２混合辊压，在铝箔集流体上形成厚度８５μｍ的复合正极层；采用原子层沉积在１８０℃沉积LiNbO₃缓冲层２００循环，实测缓冲层厚度８.６ｎｍ、Nb/O原子比１：３.０２，１０００次循环后容量保持率９４.１％，界面阻抗增幅低于１２％。"
+        }
+      ]
+    }
+  ]
+}

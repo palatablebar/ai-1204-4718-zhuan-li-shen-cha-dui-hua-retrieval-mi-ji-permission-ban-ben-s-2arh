@@ -42,6 +42,7 @@ core/vault_db.py (SQLite WAL 持久层)
   $$S = (1 - \alpha)\left(\frac{w_l}{k + r_{\text{lex}}} + \frac{w_v}{k + r_{\text{vec}}}\right) + \alpha\left(w_l\left(1 - \frac{r_{\text{lex}}-1}{N}\right) + w_v\left(1 - \frac{r_{\text{vec}}-1}{N}\right)\right)$$
   正数倍缩放任一路径分数不改变排序与融合分。
 - **温度缩放校准与拒答**：对原始支撑对数几率 $z$ 拟合最优标量温度 $T > 0$，输出校准概率 $p = \sigma(z / T)$ 以降低 NLL 与 ECE；当无授权有效证据、$p < \tau_{\text{conf}}$ 或技术词覆盖率低于 $\tau_{\text{cov}}$ 时显式拒答。
+- **主从权项溯源与折扣父权桥接（TRAP-55）**：M1 在原始码位空间解析权利要求引用（`根据权利要求N所述`、`1、2或3` 枚举、`1至3` 范围、全角数字、`according to claim N`），构建确定性主从图 `ClaimLineageMap`（直接父权、根独立主权项、祖先闭包），并为每个从属块挂载 `ClaimLineageAnchor`（指向父权首个规范块的 `[char_start, char_end)` 与逐字摘录）。**禁止把父权全文并入从属块的 `verbatim_text` / `normalized_search_text`**：从属块自身 BM25 长度归一与 TF-IDF 统计保持不变；M4 仅在排名信号上叠加折扣桥接 $S_{\text{lex}} = \text{BM25}_{\text{self}} + w_l \sum_{a \in \text{anc}} \text{BM25}_a$、$S_{\text{vec}} = \cos_{\text{self}} + w_l \max_{a \in \text{anc}} \cos_a$（默认 $w_l=0.35$，可由 `retrieval.lineage_bridge_weight` 关闭），融合仍只使用各路严格排名，TRAP-50 尺度不变性不变。M6 的词项覆盖证据窗为 `calibration.evidence_context_chunks`（默认 6，替代硬编码 `hits[:3]`），并把祖先锚点摘录并入证据词元；引证先按 `max_citations` 取配额内主引证，再为从属主引证强制追加去重后的主从伴随锚点，每条伴随引证重新执行 `raw[start:end] == excerpt` 核验。因此 `max_citations=1` 时答复仍包含完整 `从属→直接父→独立主权` 链（回执 `citations[].lineage_role` 与 `lineage_links` 暴露该结构）。
 
 ## 5. HTTP API 路由契约
 

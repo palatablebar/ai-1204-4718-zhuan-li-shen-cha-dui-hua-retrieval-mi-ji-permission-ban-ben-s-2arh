@@ -208,16 +208,22 @@ def create_server(
     port: int = 8000,
     db_path: str | None = None,
     policy_path: str | None = None,
+    corpus_path: str | None = None,
 ) -> tuple[ThreadingHTTPServer, RagTribunalService]:
     """Initialize SQLite WAL storage, seed baseline corpus if empty, and build HTTP server."""
     project_root = Path(__file__).resolve().parents[2]
     resolved_db = db_path or os.environ.get("VAULT_DB_PATH", str(project_root / "data" / "patent_vault.sqlite3"))
     resolved_policy = policy_path or os.environ.get("VAULT_POLICY_PATH", str(project_root / "configs" / "vault_policy.json"))
+    resolved_corpus = (
+        corpus_path
+        or os.environ.get("VAULT_CORPUS_PATH")
+        or str(project_root / "sample_data" / "patent_corpus_baseline.json")
+    )
 
     vault_db = VaultDB(resolved_db)
-    baseline_file = project_root / "sample_data" / "patent_corpus_baseline.json"
-    if baseline_file.is_file() and not vault_db.list_documents():
-        vault_db.seed_from_baseline_file(baseline_file)
+    corpus_file = Path(resolved_corpus)
+    if corpus_file.is_file() and not vault_db.list_documents():
+        vault_db.seed_from_baseline_file(corpus_file)
     tribunal = RagTribunalService.from_vault_and_policy(vault_db=vault_db, policy_path=resolved_policy)
 
     rev_file = project_root / "sample_data" / "edition_revocation_pack.json"
@@ -236,6 +242,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=int(os.environ.get("VAULT_PORT", "8000")))
     parser.add_argument("--db", default=None)
     parser.add_argument("--policy", default=None)
+    parser.add_argument("--corpus", default=None, help="Seed corpus JSON when the DB is empty")
     args = parser.parse_args(argv)
 
     server, tribunal = create_server(
@@ -243,6 +250,7 @@ def main(argv: list[str] | None = None) -> None:
         port=args.port,
         db_path=args.db,
         policy_path=args.policy,
+        corpus_path=args.corpus,
     )
     try:
         server.serve_forever()

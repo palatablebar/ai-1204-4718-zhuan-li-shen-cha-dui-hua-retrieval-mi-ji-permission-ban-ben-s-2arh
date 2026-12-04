@@ -32,10 +32,16 @@ def _sample_file(name: str) -> Path:
     return _project_root() / "sample_data" / name
 
 
-def _build_tribunal(db_path: str, policy_path: str | None = None, seed: bool = False) -> RagTribunalService:
+def _build_tribunal(
+    db_path: str,
+    policy_path: str | None = None,
+    seed: bool = False,
+    corpus_path: str | Path | None = None,
+) -> RagTribunalService:
     vault_db = VaultDB(db_path)
     if seed and not vault_db.list_documents():
-        vault_db.seed_from_baseline_file(_sample_file("patent_corpus_baseline.json"))
+        seed_file = Path(corpus_path) if corpus_path else _sample_file("patent_corpus_baseline.json")
+        vault_db.seed_from_baseline_file(seed_file)
     return RagTribunalService.from_vault_and_policy(
         vault_db=vault_db,
         policy_path=policy_path or _default_policy_path(),
@@ -239,6 +245,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_ask.add_argument("--as-of", default="2025-08-15T12:00:00Z", help="Effective timestamp (ISO UTC)")
     p_ask.add_argument("--history-json", default="[]", help="JSON array of prior {role, text} turns")
     p_ask.add_argument("--db", default="data/patent_vault.sqlite3", help="SQLite database file path")
+    p_ask.add_argument("--policy", default=None, help="Override vault policy JSON (e.g. tight citation quota)")
+    p_ask.add_argument(
+        "--corpus",
+        default=None,
+        help="Seed corpus JSON when the database is empty (defaults to sample_data baseline)",
+    )
 
     p_inv = sub.add_parser("invalidate-edition", help="Invalidate a patent edition with optimistic lock")
     p_inv.add_argument("--edition-id", required=True, help="Target patent edition ID")
@@ -273,7 +285,12 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(run_degraded_scenario(db_path=args.db), ensure_ascii=False, indent=2))
         return 0
 
-    tribunal = _build_tribunal(args.db, seed=True)
+    tribunal = _build_tribunal(
+        args.db,
+        policy_path=getattr(args, "policy", None),
+        seed=True,
+        corpus_path=getattr(args, "corpus", None),
+    )
     try:
         if args.command == "ask":
             raw_hist = json.loads(args.history_json)

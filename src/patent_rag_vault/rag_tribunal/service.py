@@ -80,6 +80,8 @@ class RagTribunalService:
             vector_weight=float(ret_cfg["vector_weight"]),
             quantile_blend=float(ret_cfg["quantile_blend"]),
             top_k=int(ret_cfg["top_k"]),
+            lineage_bridge_enabled=bool(ret_cfg.get("lineage_bridge_enabled", True)),
+            lineage_bridge_weight=float(ret_cfg.get("lineage_bridge_weight", 0.35)),
         )
         hybrid_locator = HybridLocatorService(
             vault_db=vault_db,
@@ -93,6 +95,12 @@ class RagTribunalService:
             ece_bins=int(cal_cfg["ece_bins"]),
             refusal_confidence_threshold=float(cal_cfg["refusal_confidence_threshold"]),
             min_term_coverage=float(cal_cfg["min_term_coverage"]),
+            max_citations=int(cal_cfg.get("max_citations", 3)),
+            evidence_context_chunks=int(cal_cfg.get("evidence_context_chunks", 6)),
+            include_lineage_ancestor_citations=bool(
+                cal_cfg.get("include_lineage_ancestor_citations", True)
+            ),
+            max_lineage_companions=int(cal_cfg.get("max_lineage_companions", 4)),
         )
         citation_grounder = CitationGrounderService(policy=grounding_policy)
         return cls(
@@ -190,6 +198,7 @@ class RagTribunalService:
             hits=tuple(hit.to_dict() for hit in search_result.hits),
             denied_docs=tuple(rec.to_dict() for rec in acl_decision.denied_records),
             blocked_editions=tuple(blk.to_dict() for blk in edition_snapshot.blocked_editions),
+            lineage_links=grounded.lineage_links,
         )
 
         if persist_receipt:
