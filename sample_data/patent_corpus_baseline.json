@@ -1,0 +1,119 @@
+{
+  "dataset_version": "2026-12-baseline",
+  "examiner_grants": [
+    {
+      "grant_id": "ACL-EXM-101",
+      "examiner_id": "EXM-CHEM-01",
+      "department_code": "DEPT-CHEM-MAT",
+      "max_security_level": 2,
+      "ipc_scopes": ["H01M", "C01G", "C01B"],
+      "active": true
+    },
+    {
+      "grant_id": "ACL-EXM-102",
+      "examiner_id": "EXM-SEMI-02",
+      "department_code": "DEPT-SEMI-OPT",
+      "max_security_level": 3,
+      "ipc_scopes": ["H01L", "G01S", "G06N"],
+      "active": true
+    },
+    {
+      "grant_id": "ACL-EXM-103",
+      "examiner_id": "EXM-PUB-03",
+      "department_code": "DEPT-CHEM-MAT",
+      "max_security_level": 0,
+      "ipc_scopes": ["H01M"],
+      "active": true
+    },
+    {
+      "grant_id": "ACL-EXM-104",
+      "examiner_id": "EXM-REVOKED-04",
+      "department_code": "DEPT-SEMI-OPT",
+      "max_security_level": 1,
+      "ipc_scopes": ["H01L"],
+      "active": false
+    }
+  ],
+  "patent_documents": [
+    {
+      "doc_id": "PAT-CN2024100881",
+      "application_no": "CN202410088123.4",
+      "title": "高镍三元正极材料LiNi₀.₈Co₀.₁Mn₀.₁O₂包覆改性与固态电解质界面稳定工艺",
+      "ipc_class": "H01M4/525",
+      "department_code": "DEPT-CHEM-MAT",
+      "security_level": 0,
+      "editions": [
+        {
+          "edition_id": "PAT-CN2024100881-PUB1",
+          "edition_label": "PUBLISHED_A1",
+          "effective_from": "2024-06-01T00:00:00Z",
+          "effective_until": "2025-03-01T00:00:00Z",
+          "status": "SUPERSEDED",
+          "body_text": "【权利要求1】一种高镍正极材料LiNi₀.₈Co₀.₁Mn₀.₁O₂，其特征在于表面包覆厚度为５～１５ｎｍ的α-Al₂O₃保护层，烧结温度控制在７２０℃±１０℃。\n【具体实施例1】将前驱体与LiOH·H₂O按锂过渡金属摩尔比１.０５：１混合，在氧气气氛中于７２０℃保温１２小时，随后采用湿法沉积０.８ｗｔ％的Al₂O₃包覆层。"
+        },
+        {
+          "edition_id": "PAT-CN2024100881-REV2",
+          "edition_label": "EXAMINATION_REVISED_B1",
+          "effective_from": "2025-03-01T00:00:00Z",
+          "effective_until": null,
+          "status": "ACTIVE",
+          "body_text": "【权利要求1】一种高镍三元正极材料LiNi₀.₈Co₀.₁Mn₀.₁O₂，其特征在于双层梯度包覆结构：内层为厚度３～８ｎｍ的LiNbO₃快离子导体层，外层为厚度４～１０ｎｍ的α-Al₂O₃抗HF腐蚀层；在２５℃下４.３Ｖ循环５００次后容量保持率不低于９２.４％。\n【权利要求2】根据权利要求1所述的正极材料，其中LiNbO₃层经由乙氧基铌前驱体在５５０℃氧气氛中退火６小时形成，残余Li₂CO₃质量分数低于０.０８％。\n【具体实施例1】称取单晶LiNi₀.₈Co₀.₁Mn₀.₁O₂微球（D₅₀＝４.２μｍ），依次施加LiNbO₃与α-Al₂O₃包覆，在硫化物固态电解质Li₆PS₅Cl体系中抑制了Fe³⁺/Ni⁴⁺催化副反应与界面阻抗增长（阻抗增幅由１８５Ω·cm²降至３１Ω·cm²）。"
+        }
+      ]
+    },
+    {
+      "doc_id": "PAT-CN2024101542",
+      "application_no": "CN202410154290.8",
+      "title": "氯银锗矿型硫化物固态电解质Li₆PS₅Cl耐湿性掺杂制备方案",
+      "ipc_class": "H01M10/0562",
+      "department_code": "DEPT-CHEM-MAT",
+      "security_level": 2,
+      "editions": [
+        {
+          "edition_id": "PAT-CN2024101542-REV1",
+          "edition_label": "CONFIDENTIAL_EXAM_R1",
+          "effective_from": "2025-01-15T00:00:00Z",
+          "effective_until": null,
+          "status": "ACTIVE",
+          "body_text": "【权利要求1】一种耐湿性硫化物固态电解质Li₅.₈PS₄.₈Cl₁.₂O₀.₂，其特征在于通过Sb₂O₃与Li₂O协同氧硫替换，使室温离子电导率达到６.８ｍＳ·ｃｍ⁻¹，且在相对湿度１５％干燥间暴露３０分钟后H₂S释放量低于０.０４ｍＬ·ｇ⁻¹。\n【权利要求2】根据权利要求1所述的电解质，在氩气手套箱（H₂O＜０.１ｐｐｍ，O₂＜０.１ｐｐｍ）中高能球磨５００ｒｐｍ持续１８小时，再于５２０℃真空封管烧结８小时。\n【发明内容】该方案克服了常规Li₆PS₅Cl遇水剧烈分解并产生剧毒H₂S气体的缺陷，适用于与高镍LiNi₀.₈Co₀.₁Mn₀.₁O₂正极复合压片。"
+        }
+      ]
+    },
+    {
+      "doc_id": "PAT-CN2024102209",
+      "application_no": "CN202410220911.2",
+      "title": "硅光FMCW车载激光雷达相干接收阵列与相位噪声抑制电路",
+      "ipc_class": "G01S7/481",
+      "department_code": "DEPT-SEMI-OPT",
+      "security_level": 1,
+      "editions": [
+        {
+          "edition_id": "PAT-CN2024102209-REV1",
+          "edition_label": "PUBLISHED_A1",
+          "effective_from": "2025-02-01T00:00:00Z",
+          "effective_until": null,
+          "status": "ACTIVE",
+          "body_text": "【权利要求1】一种硅光集成FMCW激光雷达相干接收芯片，包括1550nm外腔窄线宽激光器、双平衡锗硅光电探测器阵列以及参考马赫-曾德尔干涉仪（MZI）非均匀采样时钟校正模块。\n【权利要求2】根据权利要求1所述的激光雷达芯片，所述MZI延时臂光程差设定为１２.５ｃｍ，可将激光器调频非线性误差压缩至０.０３％以下，在２５０ｍ探测距离实现±１.８ｃｍ测距精度。\n【具体实施例1】基于２２０ｎｍ顶硅SOI晶圆流片，片上光波导损耗低于０.４５ｄＢ／ｃｍ，单通道本振光功率为＋６ｄＢｍ。"
+        }
+      ]
+    },
+    {
+      "doc_id": "PAT-CN2024103977",
+      "application_no": "CN202410397705.6",
+      "title": "低温混合键合Cu-Cu/SiO₂三维堆叠晶圆对准标记与热应力缓冲结构",
+      "ipc_class": "H01L23/522",
+      "department_code": "DEPT-SEMI-OPT",
+      "security_level": 3,
+      "editions": [
+        {
+          "edition_id": "PAT-CN2024103977-SEC1",
+          "edition_label": "SECRET_DEFENSE_S1",
+          "effective_from": "2025-04-01T00:00:00Z",
+          "effective_until": null,
+          "status": "ACTIVE",
+          "body_text": "【权利要求1】一种低温Cu-Cu/SiO₂混合键合三维堆叠结构，其特征在于键合退火温度不超过２００℃，铜焊盘凹陷深度控制在３.５ｎｍ±０.６ｎｍ，并采用双频莫尔条纹对准标记实现亚４０ｎｍ套刻精度。\n【权利要求2】根据权利要求1所述的混合键合结构，在SiO₂介质层经N₂/H₂等离子体活化后引入环状SiCN热应力缓冲环，避免２００℃退火过程中的界面微空洞扩展。"
+        }
+      ]
+    }
+  ]
+}

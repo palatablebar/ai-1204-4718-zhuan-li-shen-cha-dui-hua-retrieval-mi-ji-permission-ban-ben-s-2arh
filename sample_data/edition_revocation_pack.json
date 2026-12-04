@@ -1,0 +1,43 @@
+{
+  "pack_version": "2026-12-revocation",
+  "window_overlap_conflict_attempt": {
+    "doc_id": "PAT-CN2024100881",
+    "edition_id": "PAT-CN2024100881-CONFLICT",
+    "edition_label": "OVERLAPPING_DRAFT",
+    "effective_from": "2025-06-01T00:00:00Z",
+    "effective_until": "2026-06-01T00:00:00Z",
+    "status": "ACTIVE",
+    "body_text": "【权利要求1】冲突草稿版本：未关闭前序生效窗口即试图重叠生效。"
+  },
+  "edition_invalidations": [
+    {
+      "edition_id": "PAT-CN2024101542-REV1",
+      "expected_lock_version": 1,
+      "reason": "申请人提交主动撤回声明，原实质审查稿作废"
+    }
+  ],
+  "stale_lock_conflict_attempt": {
+    "edition_id": "PAT-CN2024101542-REV1",
+    "expected_lock_version": 1,
+    "new_body_text": "【权利要求1】陈旧乐观锁并发写回尝试，应被数据库版本校验拒绝。"
+  },
+  "acl_revocations": [
+    {
+      "examiner_id": "EXM-SEMI-02",
+      "expected_lock_version": 1,
+      "reason": "审查员岗位轮换，撤回半导体机密级查阅权限"
+    }
+  ],
+  "calibration_validation_pairs": [
+    {"raw_logit": 4.2, "label": 1},
+    {"raw_logit": 3.5, "label": 1},
+    {"raw_logit": 2.9, "label": 0},
+    {"raw_logit": 2.4, "label": 1},
+    {"raw_logit": 1.8, "label": 0},
+    {"raw_logit": 1.2, "label": 1},
+    {"raw_logit": 0.6, "label": 0},
+    {"raw_logit": -0.4, "label": 0},
+    {"raw_logit": -1.5, "label": 0},
+    {"raw_logit": -2.8, "label": 0}
+  ]
+}

@@ -1,0 +1,19 @@
+services:
+  patent-rag-vault:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "18218:8000"
+    environment:
+      PYTHONPATH: /app/src
+      VAULT_DB_PATH: /app/data/patent_vault.sqlite3
+      VAULT_POLICY_PATH: /app/configs/vault_policy.json
+      VAULT_HOST: 0.0.0.0
+      VAULT_PORT: "8000"
+    volumes:
+      - vault_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  vault_data:

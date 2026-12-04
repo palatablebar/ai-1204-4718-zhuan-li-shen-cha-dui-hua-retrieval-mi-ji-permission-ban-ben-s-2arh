@@ -1,0 +1,79 @@
+{
+  "suite_version": "2026-12-dialogues",
+  "clean_dialogues": [
+    {
+      "session_id": "SESS-CHEM-001",
+      "examiner_id": "EXM-CHEM-01",
+      "as_of": "2025-08-15T12:00:00Z",
+      "history": [
+        {
+          "role": "examiner",
+          "text": "请核查专利CN202410088123.4中关于LiNi₀.₈Co₀.₁Mn₀.₁O₂正极材料的双层包覆权利要求。"
+        },
+        {
+          "role": "assistant",
+          "text": "已定位PAT-CN2024100881修订版权利要求1，采用LiNbO₃内层与α-Al₂O₃外层。"
+        }
+      ],
+      "current_query": "该正极材料的残余Li₂CO₃质量分数和界面阻抗降幅具体是多少？"
+    },
+    {
+      "session_id": "SESS-CHEM-002",
+      "examiner_id": "EXM-CHEM-01",
+      "as_of": "2025-08-15T12:00:00Z",
+      "history": [
+        {
+          "role": "examiner",
+          "text": "检索耐湿性硫化物固态电解质Li₅.₈PS₄.₈Cl₁.₂O₀.₂的离子电导率方案。"
+        }
+      ],
+      "current_query": "上述电解质在湿度１５％环境下暴露３０分钟后的H₂S释放量与球磨烧结参数是什么？"
+    },
+    {
+      "session_id": "SESS-SEMI-003",
+      "examiner_id": "EXM-SEMI-02",
+      "as_of": "2025-08-15T12:00:00Z",
+      "history": [
+        {
+          "role": "examiner",
+          "text": "查阅硅光FMCW激光雷达相干接收芯片的MZI非均匀采样校正方案。"
+        }
+      ],
+      "current_query": "该激光雷达芯片的MZI延时臂光程差和２５０ｍ测距精度是多少？"
+    }
+  ],
+  "degraded_dialogues": [
+    {
+      "case_id": "DEG-ACL-DENIED",
+      "session_id": "SESS-DEG-101",
+      "examiner_id": "EXM-PUB-03",
+      "as_of": "2025-08-15T12:00:00Z",
+      "history": [],
+      "current_query": "查询低温Cu-Cu/SiO₂混合键合机密工艺的铜焊盘凹陷深度和双频莫尔条纹对准精度。"
+    },
+    {
+      "case_id": "DEG-REVOKED-EXAMINER",
+      "session_id": "SESS-DEG-102",
+      "examiner_id": "EXM-REVOKED-04",
+      "as_of": "2025-08-15T12:00:00Z",
+      "history": [],
+      "current_query": "请提供硅光FMCW激光雷达芯片的波导损耗参数。"
+    },
+    {
+      "case_id": "DEG-OOD-UNGROUNDED",
+      "session_id": "SESS-DEG-103",
+      "examiner_id": "EXM-CHEM-01",
+      "as_of": "2025-08-15T12:00:00Z",
+      "history": [],
+      "current_query": "请给出比特币永续合约跨交易所高频套利策略及烘焙法式可颂黄油起酥温度。"
+    },
+    {
+      "case_id": "DEG-EXPIRED-WINDOW",
+      "session_id": "SESS-DEG-104",
+      "examiner_id": "EXM-CHEM-01",
+      "as_of": "2023-01-01T00:00:00Z",
+      "history": [],
+      "current_query": "查询LiNi₀.₈Co₀.₁Mn₀.₁O₂正极材料的双层梯度包覆工艺。"
+    }
+  ]
+}

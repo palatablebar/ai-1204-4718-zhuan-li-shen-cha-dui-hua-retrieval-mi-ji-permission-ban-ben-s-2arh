@@ -1,0 +1,38 @@
+{
+  "policy_version": "2026.12.01",
+  "chunker": {
+    "max_chunk_chars": 260,
+    "overlap_sentences": 1,
+    "preserve_exact_codepoint_offsets": true
+  },
+  "rewriter": {
+    "max_history_turns": 6,
+    "enable_ipc_expansion": true,
+    "strict_batch_invariance": true
+  },
+  "retrieval": {
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75,
+    "rrf_k": 60,
+    "lexical_weight": 0.55,
+    "vector_weight": 0.45,
+    "quantile_blend": 0.25,
+    "top_k": 5
+  },
+  "calibration": {
+    "default_temperature": 2.15,
+    "ece_bins": 10,
+    "refusal_confidence_threshold": 0.52,
+    "min_term_coverage": 0.22
+  },
+  "security": {
+    "security_levels": {
+      "0": "PUBLIC",
+      "1": "INTERNAL",
+      "2": "CONFIDENTIAL",
+      "3": "SECRET"
+    },
+    "enforce_pre_filter": true,
+    "reject_stale_cache_on_epoch_drift": true
+  }
+}

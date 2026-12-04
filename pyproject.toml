@@ -1,0 +1,14 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patent-rag-vault"
+version = "0.1.0"
+description = "Patent examination conversational retrieval engine with ACL pre-filtering, edition invalidation, and offset-grounded citations"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
